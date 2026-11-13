@@ -1,0 +1,11 @@
+# UE 自动生成的文件
+Intermediate/
+Saved/
+DerivedDataCache/
+.vs/
+
+# 可重新生成的 IDE 文件
+*.sln
+*.suo
+*.VC.db
+*.VC.opendb
