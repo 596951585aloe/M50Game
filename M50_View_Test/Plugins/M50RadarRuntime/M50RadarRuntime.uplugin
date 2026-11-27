@@ -1,0 +1,1 @@
+{"FileVersion":3,"Version":1,"VersionName":"1.0","FriendlyName":"M50 Radar Runtime","CanContainContent":true,"Modules":[{"Name":"M50RadarRuntime","Type":"Runtime","LoadingPhase":"Default"}]}
