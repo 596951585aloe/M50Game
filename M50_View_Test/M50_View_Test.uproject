@@ -30,6 +30,10 @@
     {
       "Enabled": true,
       "Name": "M50RadarRuntime"
+    },
+    {
+      "Name": "M50LauncherPresentation",
+      "Enabled": true
     }
   ]
 }

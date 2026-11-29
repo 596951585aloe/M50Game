@@ -1,0 +1,12 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "1.0",
+  "FriendlyName": "M50 Launcher Presentation",
+  "Description": "Global launcher presentation and live editor rail guides.",
+  "CanContainContent": false,
+  "Modules": [
+    { "Name": "M50LauncherPresentation", "Type": "Runtime", "LoadingPhase": "Default" },
+    { "Name": "M50LauncherPresentationEditor", "Type": "Editor", "LoadingPhase": "PostEngineInit" }
+  ]
+}
