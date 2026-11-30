@@ -1,0 +1,1 @@
+using UnrealBuildTool; public class M50Debris : ModuleRules { public M50Debris(ReadOnlyTargetRules Target):base(Target) { PCHUsage=PCHUsageMode.UseExplicitOrSharedPCHs; PublicDependencyModuleNames.AddRange(new[]{"Core","CoreUObject","Engine","LevelSequence","MovieScene"}); } }
