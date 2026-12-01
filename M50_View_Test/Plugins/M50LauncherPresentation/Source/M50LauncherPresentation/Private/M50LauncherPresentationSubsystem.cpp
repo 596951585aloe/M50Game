@@ -16,6 +16,7 @@
 
 
 #include "Components/TextBlock.h"
+#include "Blueprint/UserWidget.h"
 #include "UObject/UObjectIterator.h"
 static void TranslateLauncherTutorial(UWorld* World)
 {
@@ -43,13 +44,33 @@ static void TranslateLauncherTutorial(UWorld* World)
     }
 }
 
+
+#include "Components/Image.h"
+static void UpdateLevelNavigation(UWorld* World)
+{
+    FString Map=World->GetMapName();
+    const int32 Prefix=Map.Find(TEXT("L_LevelT_"));
+    const int32 Level=Prefix==INDEX_NONE ? 0 : FCString::Atoi(*Map.Mid(Prefix+9));
+    if(Level>=1 && Level<=8)
+    {
+        const FString Name=FString::Printf(TEXT("Level %d"),Level);
+        for(TObjectIterator<UTextBlock> It;It;++It)
+            if(It->GetWorld()==World && It->GetFName()==TEXT("TXT_CurrentLevel") && It->GetPathName().Contains(TEXT("WBP_GameHUD_M50")))
+                if(It->GetText().ToString()!=Name) It->SetText(FText::FromString(Name));
+    }
+    // Edge guidance has its own image scale; enlarging only the target marker does not affect it.
+    for(TObjectIterator<UImage> It;It;++It)
+        if(It->GetWorld()==World && It->GetFName()==TEXT("IMG_GoalArrow") && It->GetPathName().Contains(TEXT("WBP_GoalGuide")))
+            It->SetRenderScale(FVector2D(2.4,2.4));
+}
+
 static float FollowAlpha(float Dt,float Time) { return 1.f-FMath::Exp(-3.f*Dt/FMath::Max(Time,.01f)); }
 bool UM50LauncherPresentationSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 { const UWorld* W=Cast<UWorld>(Outer); return W && (W->WorldType==EWorldType::PIE || W->WorldType==EWorldType::Game); }
 void UM50LauncherPresentationSubsystem::Initialize(FSubsystemCollectionBase& Collection)
-{ Super::Initialize(Collection); FWorldDelegates::OnWorldPostActorTick.AddUObject(this,&ThisClass::AfterActors); }
+{ Super::Initialize(Collection); FWorldDelegates::OnWorldPostActorTick.AddUObject(this,&ThisClass::AfterActors); EndingTicker=FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this,&ThisClass::TickEndingReturn),.1f); }
 void UM50LauncherPresentationSubsystem::Deinitialize()
-{ FWorldDelegates::OnWorldPostActorTick.RemoveAll(this); Clear(); Super::Deinitialize(); }
+{ FTSTicker::GetCoreTicker().RemoveTicker(EndingTicker); FWorldDelegates::OnWorldPostActorTick.RemoveAll(this); Clear(); Super::Deinitialize(); }
 AActor* UM50LauncherPresentationSubsystem::GetPresentationActor(AActor* LogicalActor) const
 { for (const FM50LauncherVisual& V:Visuals) if (V.Source.Get()==LogicalActor) return V.Display.Get(); return nullptr; }
 void UM50LauncherPresentationSubsystem::PlayActionSound(FName Action)
@@ -153,6 +174,7 @@ void UM50LauncherPresentationSubsystem::AfterActors(UWorld* World,ELevelTick Tic
     if (World!=GetWorld() || !World || World->bIsTearingDown || Dt<=0) return;
     const auto* S=GetDefault<UM50LauncherPresentationSettings>();
     TranslateLauncherTutorial(World);
+    UpdateLevelNavigation(World);
     UpdateRails();
     if (!S->bEnablePresentation) { Clear(); return; }
     DiscoveryClock-=Dt; if (DiscoveryClock<=0) { Discover(); DiscoveryClock=.03f; }
@@ -234,4 +256,24 @@ void UM50LauncherPresentationSubsystem::AfterActors(UWorld* World,ELevelTick Tic
         Display->SetActorTransform(FTransform(V.Rotation,Origin,V.Scale),false,nullptr,ETeleportType::TeleportPhysics);
         if (V.bGhost && !A->IsHidden()) { LastGhostTime=Time; LastGhostMesh=Asset; LastGhostTransform=FTransform(V.Rotation,V.Center,V.Scale); }
     }
+}
+
+bool UM50LauncherPresentationSubsystem::TickEndingReturn(float)
+{
+ UWorld* W=GetWorld(); if(!W || W->bIsTearingDown || bEndingReturnRequested) return true;
+ bool Visible=false;
+ for(TActorIterator<AActor> It(W);It;++It)
+ {
+  if(!M50Launcher::ClassStarts(*It,TEXT("BP_T08EndingDialogue")) || !M50Launcher::Flag(*It,TEXT("bThanksVisible"))) continue;
+  if(UUserWidget* Widget=Cast<UUserWidget>(M50Launcher::Object(*It,TEXT("ThanksWidget")))) Visible=Widget->IsInViewport() && Widget->IsVisible();
+ }
+ if(!Visible) { EndingShownAt=-1; return true; }
+ const double Now=FPlatformTime::Seconds(); if(EndingShownAt<0) EndingShownAt=Now;
+ if(Now-EndingShownAt>=5.0)
+ {
+  bEndingReturnRequested=true;
+  if(APlayerController* PC=UGameplayStatics::GetPlayerController(W,0)) PC->SetPause(false);
+  UGameplayStatics::OpenLevel(W,FName(TEXT("/Game/Art/Maps/L_00_Mainmenu")));
+ }
+ return true;
 }
