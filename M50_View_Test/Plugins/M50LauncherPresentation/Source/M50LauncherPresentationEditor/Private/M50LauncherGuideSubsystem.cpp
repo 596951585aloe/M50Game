@@ -1,6 +1,7 @@
 #include "M50LauncherGuideSubsystem.h"
 #include "M50LauncherPresentationSettings.h"
 #include "M50LauncherReflection.h"
+#include "M50GoalGuideLibrary.h"
 #include "Editor.h"
 #include "EditorViewportClient.h"
 #include "EngineUtils.h"
@@ -46,6 +47,8 @@ void UM50LauncherGuideSubsystem::Tick(float DeltaTime)
 {
     if (!GEditor) return;
     UWorld* W=GEditor->GetEditorWorldContext().World();
+    // Match the runtime target even when editor rail guides are disabled.
+    if (W && !GEditor->PlayWorld) UM50GoalGuideLibrary::SynchronizeGoalGuideTargets(W);
     const auto* Settings=GetDefault<UM50LauncherPresentationSettings>();
     if (!W || !Settings->bShowEditorGuides || GEditor->PlayWorld)
     { if (Guides.Num()) RemoveGuides(); return; }

@@ -1,6 +1,7 @@
 #include "M50LauncherPresentationSubsystem.h"
 #include "M50LauncherPresentationSettings.h"
 #include "M50LauncherReflection.h"
+#include "M50GoalGuideLibrary.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -61,16 +62,20 @@ static void UpdateLevelNavigation(UWorld* World)
     // Edge guidance has its own image scale; enlarging only the target marker does not affect it.
     for(TObjectIterator<UImage> It;It;++It)
         if(It->GetWorld()==World && It->GetFName()==TEXT("IMG_GoalArrow") && It->GetPathName().Contains(TEXT("WBP_GoalGuide")))
-            It->SetRenderScale(FVector2D(2.4,2.4));
+            It->SetRenderScale(FVector2D(1.2,1.2));
 }
 
 static float FollowAlpha(float Dt,float Time) { return 1.f-FMath::Exp(-3.f*Dt/FMath::Max(Time,.01f)); }
 bool UM50LauncherPresentationSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 { const UWorld* W=Cast<UWorld>(Outer); return W && (W->WorldType==EWorldType::PIE || W->WorldType==EWorldType::Game); }
 void UM50LauncherPresentationSubsystem::Initialize(FSubsystemCollectionBase& Collection)
-{ Super::Initialize(Collection); FWorldDelegates::OnWorldPostActorTick.AddUObject(this,&ThisClass::AfterActors); EndingTicker=FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this,&ThisClass::TickEndingReturn),.1f); }
+{ Super::Initialize(Collection); FWorldDelegates::OnWorldPreActorTick.AddUObject(this,&ThisClass::BeforeActors); FWorldDelegates::OnWorldPostActorTick.AddUObject(this,&ThisClass::AfterActors); EndingTicker=FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this,&ThisClass::TickEndingReturn),.1f); }
 void UM50LauncherPresentationSubsystem::Deinitialize()
-{ FTSTicker::GetCoreTicker().RemoveTicker(EndingTicker); FWorldDelegates::OnWorldPostActorTick.RemoveAll(this); Clear(); Super::Deinitialize(); }
+{ FTSTicker::GetCoreTicker().RemoveTicker(EndingTicker); FWorldDelegates::OnWorldPreActorTick.RemoveAll(this); FWorldDelegates::OnWorldPostActorTick.RemoveAll(this); Clear(); Super::Deinitialize(); }
+void UM50LauncherPresentationSubsystem::BeforeActors(UWorld* World,ELevelTick,float)
+{
+    if (World==GetWorld()) UM50GoalGuideLibrary::SynchronizeGoalGuideTargets(World);
+}
 AActor* UM50LauncherPresentationSubsystem::GetPresentationActor(AActor* LogicalActor) const
 { for (const FM50LauncherVisual& V:Visuals) if (V.Source.Get()==LogicalActor) return V.Display.Get(); return nullptr; }
 void UM50LauncherPresentationSubsystem::PlayActionSound(FName Action)
@@ -174,6 +179,8 @@ void UM50LauncherPresentationSubsystem::AfterActors(UWorld* World,ELevelTick Tic
     if (World!=GetWorld() || !World || World->bIsTearingDown || Dt<=0) return;
     const auto* S=GetDefault<UM50LauncherPresentationSettings>();
     TranslateLauncherTutorial(World);
+    // Reproject after actor/camera ticks as well, including view switches and camera blends.
+    UM50GoalGuideLibrary::SynchronizeGoalGuideTargets(World,true);
     UpdateLevelNavigation(World);
     UpdateRails();
     if (!S->bEnablePresentation) { Clear(); return; }
