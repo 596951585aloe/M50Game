@@ -14,6 +14,35 @@
 #include "Materials/MaterialParameterCollection.h"
 #include "Materials/MaterialParameterCollectionInstance.h"
 
+
+#include "Components/TextBlock.h"
+#include "UObject/UObjectIterator.h"
+static void TranslateLauncherTutorial(UWorld* World)
+{
+    static const TMap<FString,FString> Translations = {
+        {TEXT("1/6  拖拽构件"), TEXT("1/6  Drag a piece")},
+        {TEXT("按住左键，将左侧构件拖入场景"), TEXT("Hold LMB and drag a piece into the scene.")},
+        {TEXT("2/6  放到指定位置"), TEXT("2/6  Place the piece")},
+        {TEXT("保持按住左键，拖到高亮发射轨道上"), TEXT("Keep holding LMB and move to the marked area.")},
+        {TEXT("3/6  左键发射"), TEXT("3/6  Launch the piece")},
+        {TEXT("松开左键放置，再次单击左键发射"), TEXT("Release to place. Click it again to launch.")},
+        {TEXT("4/6  左键停止"), TEXT("4/6  Stop the piece")},
+        {TEXT("构件飞行时，单击左键让它停下"), TEXT("Click the moving piece to stop it.")},
+        {TEXT("5/6  按 X 删除"), TEXT("5/6  Delete mode")},
+        {TEXT("按 X 进入删除模式"), TEXT("Press X to enter delete mode.")},
+        {TEXT("6/6  右键删除"), TEXT("6/6  Delete the piece")},
+        {TEXT("鼠标指向刚放置的构件，右键删除"), TEXT("Point at the piece and right-click to delete.")},
+        {TEXT("6/6  教学完成"), TEXT("6/6  Tutorial complete")},
+        {TEXT("已掌握发射与删除，继续搭出通路"), TEXT("Place and delete pieces to build a path.")},
+    };
+    for (TObjectIterator<UTextBlock> It; It; ++It)
+    {
+        UTextBlock* Text=*It;
+        if(Text->GetWorld()!=World || !Text->GetPathName().Contains(TEXT("WBP_LauncherGuide04"))) continue;
+        if(const FString* English=Translations.Find(Text->GetText().ToString())) Text->SetText(FText::FromString(*English));
+    }
+}
+
 static float FollowAlpha(float Dt,float Time) { return 1.f-FMath::Exp(-3.f*Dt/FMath::Max(Time,.01f)); }
 bool UM50LauncherPresentationSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 { const UWorld* W=Cast<UWorld>(Outer); return W && (W->WorldType==EWorldType::PIE || W->WorldType==EWorldType::Game); }
@@ -123,6 +152,7 @@ void UM50LauncherPresentationSubsystem::AfterActors(UWorld* World,ELevelTick Tic
 {
     if (World!=GetWorld() || !World || World->bIsTearingDown || Dt<=0) return;
     const auto* S=GetDefault<UM50LauncherPresentationSettings>();
+    TranslateLauncherTutorial(World);
     UpdateRails();
     if (!S->bEnablePresentation) { Clear(); return; }
     DiscoveryClock-=Dt; if (DiscoveryClock<=0) { Discover(); DiscoveryClock=.03f; }
