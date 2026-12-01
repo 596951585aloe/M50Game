@@ -1,5 +1,6 @@
 #pragma once
 #include "CoreMinimal.h"
+#include "Containers/Ticker.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Components/Widget.h"
 #include "M50LauncherPresentationSubsystem.generated.h"
@@ -46,6 +47,10 @@ private:
     void UpdateWidget(float Dt);
     void Clear();
     void UpdateRails();
+    bool TickEndingReturn(float DeltaTime);
+    FTSTicker::FDelegateHandle EndingTicker;
+    double EndingShownAt=-1;
+    bool bEndingReturnRequested=false;
     UPROPERTY(Transient) TObjectPtr<UMaterialParameterCollection> RailCollection;
     TWeakObjectPtr<UDragDropOperation> LastDragOperation;
     TMap<FName,int32> SoundEventCounts;
