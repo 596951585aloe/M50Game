@@ -42,6 +42,7 @@ public:
     UFUNCTION(BlueprintCallable, Category="M50|Launcher|Audio") void PlayActionSound(FName Action);
     UFUNCTION(BlueprintPure, Category="M50|Launcher|Audio") int32 GetActionSoundCount(FName Action) const { return SoundEventCounts.FindRef(Action); }
 private:
+    void BeforeActors(UWorld* World, ELevelTick TickType, float DeltaTime);
     void AfterActors(UWorld* World, ELevelTick TickType, float DeltaTime);
     void Discover();
     void UpdateWidget(float Dt);
